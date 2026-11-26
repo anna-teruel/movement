@@ -10,6 +10,7 @@ from movement.napari.edit_timeline_widget import (
     EditControlsWidget,
     EditTimelineWidget,
 )
+from movement.napari.keybindings import init_keybindings
 from movement.napari.layer_wiring import (
     active_movement_points_layer,
     is_movement_points_layer,
@@ -49,6 +50,7 @@ class MovementMetaWidget(CollapsibleWidgetContainer):
         self.edit_controls.show_individuals_toggled.connect(
             self._on_show_individuals_toggled
         )
+        init_keybindings(napari_viewer, self.edit_controls)
 
         # Assign the "edit controls" widget to a QScrollArea
         # to give it a vertical scroll bar; on small monitors

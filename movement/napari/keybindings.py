@@ -1,64 +1,49 @@
 """Keybindings for ``movement`` widgets."""
 
-import napari
+from napari.viewer import Viewer
 
 from movement.napari.edit_timeline_widget import EditControlsWidget
 
-viewer = napari.current_viewer()
+START_FRAME_KEY = "X"
+END_FRAME_KEY = "Shift-X"
 
 
-def init_keybindings(plugin_context):
-    """Initialize keybinds and set method for de-initializing them.
+def init_keybindings(
+    viewer: Viewer, edit_controls: EditControlsWidget
+) -> None:
+    """Bind ``movement`` keyboard shortcuts to the given viewer.
 
-    Called from ``napari.yaml`` ``on_activate`` entrypoint.
+    Called from ``MovementMetaWidget.__init__``, once a viewer exists.
+
+    Parameters
+    ----------
+    viewer
+        The napari viewer to bind the keys to.
+    edit_controls
+        The edit controls widget whose selected edit action's
+        start/end frame will be set.
+
     """
-    viewer.bind_key("X", lambda x: select_min_frame())
-    viewer.bind_key("Shift-X", lambda x: select_max_frame())
-
-    plugin_context.register_disposable(clear_keybindings)
-
-
-def clear_keybindings():
-    """Clear keybinds when the ``movement`` plugin is closed.
-
-    Note, closing the ``movement`` meta-widget does not close the plugin
-    itself.
-    """
-    viewer.bind_key("x", None, overwrite=True)
+    viewer.bind_key(
+        START_FRAME_KEY,
+        lambda v: _set_edit_action_frame(v, edit_controls, start_frame=True),
+        overwrite=True,
+    )
+    viewer.bind_key(
+        END_FRAME_KEY,
+        lambda v: _set_edit_action_frame(v, edit_controls, start_frame=False),
+        overwrite=True,
+    )
 
 
-def select_min_frame():
-    """Set the end frame of an ``EditActionWidget``'s open edit action."""
-    if not _is_movement_open():
-        return
-    _set_edit_action_frame(_get_edit_widget(), True)
-
-
-def select_max_frame():
-    """Set the end frame of an ``EditActionWidget``'s open edit action."""
-    if not _is_movement_open():
-        return
-    _set_edit_action_frame(_get_edit_widget(), False)
-
-
-def _is_movement_open():
-    """Return whether or not the movement metawidget is open."""
-    try:
-        viewer.window.dock_widgets["movement (movement)"]
-    except KeyError:
-        return False
-    return True
-
-
-def _get_edit_widget():
-    if not _is_movement_open():
-        return None
-
-    movement_widget = viewer.window.dock_widgets["movement (movement)"]
-    return movement_widget.findChild(EditControlsWidget)
+def clear_keybindings(viewer: Viewer) -> None:
+    """Remove ``movement`` keyboard shortcuts from the given viewer."""
+    for key in (START_FRAME_KEY, END_FRAME_KEY):
+        viewer.bind_key(key, None, overwrite=True)
 
 
 def _set_edit_action_frame(
+    viewer: Viewer,
     edit_controls: EditControlsWidget,
     start_frame: bool = True,
 ) -> None:
@@ -68,20 +53,15 @@ def _set_edit_action_frame(
     ``movement`` points layer.
     """
     # Make sure an edit action is actually selected
-    if edit_controls.edit_action_stack.currentIndex() == 0:
+    index = edit_controls.edit_action_stack.currentIndex()
+    if index == 0:
         return
-    # Get that edit action's container if one is
-    container = edit_controls.valid_edit_actions[
-        edit_controls.edit_action_stack.currentIndex() - 1
-    ]
+    container = edit_controls.valid_edit_actions[index - 1]
     # Terminate early if it isn't associated with a movement layer
     if container.movement_layer is None:
         return
-    # Set start frame by default to current frame
-    # or end frame if start_frame == False
+    idx = str(viewer.dims.current_step[0])
+    if start_frame:
+        container.start_frame_textbox.setText(idx)
     else:
-        idx = viewer.dims.current_step[0]
-        if start_frame:
-            container.start_frame_textbox.setText(str(idx))
-        else:
-            container.end_frame_textbox.setText(str(idx))
+        container.end_frame_textbox.setText(idx)
