@@ -118,9 +118,7 @@ class EditControlsWidget(QWidget):
             "Select an action type..."
         )
         for edit_action in self.valid_edit_actions:
-            self.select_edit_action_dropdown.addItem(
-                edit_action.combo_box_label
-            )
+            self.select_edit_action_dropdown.addItem(edit_action.display_name)
         self.select_edit_action_dropdown.setCurrentIndex(-1)
 
         # Container for all bulk edit widgets

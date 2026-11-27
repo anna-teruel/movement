@@ -45,7 +45,7 @@ def get_supported_edit_actions(napari_viewer: Viewer):
     of each edit action class.
     """
     return [
-        DropPointsEditActionContainer(napari_viewer),
+        RemovePointsAction(napari_viewer),
     ]
 
 
@@ -107,7 +107,7 @@ class EditActionContainer(ABC):
 
     @property
     @abstractmethod
-    def combo_box_label(self) -> str:
+    def display_name(self) -> str:
         """Read-only property holding the dropdown label.
 
         Subclasses must supply a string.
@@ -232,7 +232,7 @@ class EditActionContainer(ABC):
         )
 
 
-class DropPointsEditActionContainer(EditActionContainer):
+class RemovePointsAction(EditActionContainer):
     """Subwidget for dropping points based on user criteria.
 
     Implements subwidgets to allow the selection of a range of frames,
@@ -269,9 +269,9 @@ class DropPointsEditActionContainer(EditActionContainer):
         super().__init__(napari_viewer=napari_viewer)
 
     @property
-    def combo_box_label(self):
+    def display_name(self):
         """The label in the sidebar's edit action dropdown selector."""
-        return "Drop Points"
+        return "Remove Points"
 
     def check_or_uncheck_all(self, checkbox_layout: QLayout):
         """Given a layout, checks all ``QCheckBox`` children of that layout.
@@ -431,10 +431,10 @@ class DropPointsEditActionContainer(EditActionContainer):
 
         # Get a list of all indices which match the frame, individual,
         # and keypoint to drop
-        frame_mask = self.movement_layer.properties["time"]
-        frame_mask = (frame_mask >= frame_range[0]) & (
-            frame_mask <= frame_range[1]
-        )
+        # Use frame indices from the layer data, not the "time" property,
+        # which is in seconds when the dataset has an fps
+        frames = self.movement_layer.data[:, 0]
+        frame_mask = (frames >= frame_range[0]) & (frames <= frame_range[1])
         individual_mask = np.isin(
             self.movement_layer.properties["individual"], individuals
         )
